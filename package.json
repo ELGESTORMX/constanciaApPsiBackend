@@ -7,7 +7,9 @@
         "start": "node ./bin/www",
         "dev": "nodemon ./bin/www",
         "users": "node ./models/data/users.js",
-        "permisos": "node ./models/data/permisos.js"
+        "permisos": "node ./models/data/permisos.js",
+        "test:db": "node ./scripts/testMongoConnection.js",
+        "seed:superadmin": "node ./scripts/seedSuperAdmin.js ELGESTORMX Renata28680774938173 100"
     },
     "dependencies": {
         "bcrypt": "^5.1.1",
@@ -15,7 +17,7 @@
         "cookie-parser": "~1.4.4",
         "cors": "^2.8.5",
         "debug": "~2.6.9",
-        "dotenv": "^16.3.1",
+        "dotenv": "^16.6.1",
         "ejs": "~2.6.1",
         "express": "~4.16.1",
         "http-errors": "~1.6.3",

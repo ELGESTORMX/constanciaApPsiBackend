@@ -6,10 +6,10 @@ export default async function getDocumentById(req, res) {
     const { idLicense } = req.params;
     const document = await Documents.findOne({ idLicense });
     if (!document) {
-      return res.status(404).json({ message: 'No se encontró la licencia.' });
+      return res.status(404).json({ message: 'No se encontró la constancia.' });
     }
     res.json({ document });
   } catch (error) {
-    res.status(500).json({ message: 'Error al obtener la licencia.', error });
+    res.status(500).json({ message: 'Error al obtener la constancia.', error });
   }
 }

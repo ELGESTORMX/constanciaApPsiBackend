@@ -2,43 +2,57 @@ import { Schema, model } from 'mongoose';
 
 let collection = 'documents';
 let schema = new Schema({
+  // Datos generales
   name: { type: String, required: true },
-  photo: { type: String, required: true }, // URL de la foto
-  scope: { type: String, enum: ['ESTATAL','FEDERAL'], default: 'FEDERAL' },
   curp: { type: String, required: true },
-  // Campos federales adicionales (opcionales) para futuras licencias federales
-  categoriasFederales: { type: [String], default: undefined }, // Ej: ['A','B','C'] según lista federal
+  idLicense: { type: String, required: true, unique: true }, // Usado como folio/identificador de constancia
+  scope: { type: String, enum: ['ESTATAL','FEDERAL'], default: 'FEDERAL' },
+
+  // Medios (opcionales en constancia)
+  photo: { type: String, required: false }, // URL de la foto
+  signature: { type: String, required: false }, // Firma digital (opcional para constancia)
+  fingerprint: { type: String, required: false }, // Huella dactilar (opcional)
+
+  // Campos de Constancia de Aptitud Psicofísica
+  numeroAptitudPsicofisica: { type: String, trim: true },
+  vigenciaMedica: { type: String, trim: true }, // DD/MM/AAAA
+  fechaExamen: { type: String, trim: true }, // DD/MM/AAAA
+  nacionalidad: { type: String, trim: true },
+  genero: { type: String, trim: true },
+  modoTransporte: { type: String, trim: true }, // p.ej. CARGA, PASAJE, etc.
+  numeroExamen: { type: String, trim: true },
+  lentes: { type: Boolean, default: false },
+  aereos: { type: Boolean, default: false },
+  contacto: { type: Boolean, default: false },
+  observaciones: { type: String, trim: true },
+  medicoResponsable: { type: String, trim: true },
+  cedulaProfesional: { type: String, trim: true },
+  centroMedico: { type: String, trim: true }, // Lugar de práctica del examen
+
+  // Campos para Recibo
+  receiptNumber: { type: String, trim: true },
+  fechaPago: { type: String, trim: true }, // DD/MM/AAAA
+
+  // Campos federales heredados (algunos útiles para búsquedas/recibos)
+  categoriasFederales: { type: [String], default: undefined },
+  categoriasTexto: { type: String, index: true },
   rfc: { type: String, trim: true },
-  numeroControl: { type: String, trim: true }, // Número interno / control SCT
-  folioMedico: { type: String, trim: true }, // Folio del examen psicofísico
-  vigenciaMedica: { type: String, trim: true }, // Fecha fin vigencia examen médico (string libre dd/mm/aaaa)
-  tipoServicio: { type: String, trim: true }, // PASAJE, TURISMO, CARGA, etc.
-  numeroEmpleado: { type: String, trim: true }, // Si aplica (concesionario / interno)
-  enteEmisor: { type: String, trim: true }, // Secretaría / DGAF / etc.
-  estadoEmision: { type: String, trim: true }, // Estado donde se emitió
-  observaciones: { type: String, trim: true }, // Texto libre
-  claseVehicular: { type: String, trim: true }, // Vehículos de dos/tres ejes, tractocamión, etc.
-  numeroAptitudPsicofisica: { type: String, trim: true }, // Número de aptitud psicofísica (historial médico)
-  categoriasTexto: { type: String, index: true }, // Campo derivado para búsqueda rápida (A/B/C)
-  signature: {
-    type: String,
-    required: true,
-    validate: {
-      validator: function (v) {
-        return /^https?:\/\//.test(v);
-      },
-      message: 'La URL de la firma no es válida.'
-    }
-  },
+  numeroControl: { type: String, trim: true },
+  folioMedico: { type: String, trim: true },
+  tipoServicio: { type: String, trim: true },
+  numeroEmpleado: { type: String, trim: true },
+  enteEmisor: { type: String, trim: true },
+  estadoEmision: { type: String, trim: true },
+  claseVehicular: { type: String, trim: true },
+
+  // Fechas generales (algunas opcionales para constancia)
+  expeditionDate: { type: String, required:false },
+  expeditionTime: { type: String, required:false },
+  expirationDate: { type: String, required:false },
+  antiquityDate: { type: String, required:false },
+
+  // Metadatos
   adress: { type: String, required: false },
-  idLicense: { type: String, required: true, unique: true },
-  expeditionDate: { type: String, required:true }, // Fecha de expedición, string libre
-  expeditionTime: { type: String, required:false }, // Hora de expedición HH:MM:SS (opcional)
-  expirationDate: { type: String,required:true}, // Fecha de expiración, string libre
-  antiquityDate: { type: String, required:false }, // Fecha de antigüedad (opcional en constancia)
-  bloodType: { type: String, required:false }, // Tipo de sangre (no se imprime en constancia)
-  donor: { type: Boolean, default: false }, // Donante de órganos
-  restrictions: { type: String, default:'NINGUNA/NONE' }, // Restricciones médicas
   createdBy: { type: Schema.Types.ObjectId, ref: 'users' },
   createdAt: { type: Date, default: () => new Date() },
   updatedAt: { type: Date, default: () => new Date() }
@@ -78,7 +92,7 @@ schema.pre('save', function(next) {
   if (Array.isArray(this.categoriasFederales) && this.categoriasFederales.length) {
     this.categoriasTexto = this.categoriasFederales.join('/').toUpperCase();
   }
-  // Normalizar RFC y validar formato
+  // Derivar categorías
   if (this.rfc) {
     this.rfc = this.rfc.toUpperCase().trim();
     const rfcRegex = /^([A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3})$/;
@@ -91,6 +105,15 @@ schema.pre('save', function(next) {
     if (!isValidDDMMYYYY(this.vigenciaMedica)) {
       return next(new Error('vigenciaMedica inválida (DD/MM/AAAA real)'));
     }
+  }
+  if (this.fechaPago) {
+    if (!isValidDDMMYYYY(this.fechaPago)) {
+      return next(new Error('fechaPago inválida (DD/MM/AAAA real)'));
+    }
+  }
+  // Validar fechas conocidas en formato DD/MM/AAAA
+  if (this.fechaExamen && !isValidDDMMYYYY(this.fechaExamen)) {
+    return next(new Error('fechaExamen inválida (DD/MM/AAAA real)'));
   }
   // Validar expeditionDate, expirationDate, antiquityDate
   ['expeditionDate','expirationDate','antiquityDate'].forEach(f => {
@@ -124,6 +147,14 @@ schema.pre(['findOneAndUpdate', 'updateOne', 'updateMany'], function(next) {
     if (!isValidDDMMYYYY(update.vigenciaMedica)) {
       return next(new Error('vigenciaMedica inválida (DD/MM/AAAA real)'));
     }
+  }
+  if (update.fechaPago) {
+    if (!isValidDDMMYYYY(update.fechaPago)) {
+      return next(new Error('fechaPago inválida (DD/MM/AAAA real)'));
+    }
+  }
+  if (update.fechaExamen && !isValidDDMMYYYY(update.fechaExamen)) {
+    return next(new Error('fechaExamen inválida (DD/MM/AAAA real)'));
   }
   ['expeditionDate','expirationDate','antiquityDate'].forEach(f => {
     if (update[f] && !isValidDDMMYYYY(update[f])) {

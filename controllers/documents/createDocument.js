@@ -8,33 +8,47 @@ export default async function createDocument(req, res) {
     const {
       name,
       photo,
-      signature,
+  signature,
+  fingerprint,
       curp,
       adress,
       idLicense,
       expeditionDate,
-  expeditionTime,
+      expeditionTime,
       expirationDate,
       antiquityDate,
-      bloodType,
-      donor,
-      restrictions,
-      // Nuevos campos federales (opcionales)
+      // Constancia
+      numeroAptitudPsicofisica,
+      vigenciaMedica,
+      fechaExamen,
+      nacionalidad,
+      genero,
+      modoTransporte,
+      numeroExamen,
+      lentes,
+      aereos,
+      contacto,
+      observaciones,
+      medicoResponsable,
+      cedulaProfesional,
+      centroMedico,
+  // Recibo
+  receiptNumber,
+  fechaPago,
+      // Federales opcionales heredados
       categoriasFederales,
       rfc,
       numeroControl,
       folioMedico,
-      vigenciaMedica,
       tipoServicio,
       numeroEmpleado,
       enteEmisor,
       estadoEmision,
-      observaciones,
       claseVehicular,
-      numeroAptitudPsicofisica
+      documentKind
     } = req.body;
 
-  const scope = 'FEDERAL';
+    const scope = 'FEDERAL';
 
     // Obtener usuario autenticado (passport agrega req.user)
     const user = req.user;
@@ -60,46 +74,68 @@ export default async function createDocument(req, res) {
     function cleanStr(val) {
       return typeof val === 'string' && val.trim() === '' ? undefined : val;
     }
-    // Validaciones específicas para licencias federales (alineadas a constancia)
-    if (scope === 'FEDERAL') {
+    // Validaciones específicas para Constancia/AP aptitud psicofísica
+    const kind = (documentKind || 'CONSTANCIA').toUpperCase();
+    if (kind === 'CONSTANCIA' || kind === 'APTITUD_PSICOFISICA') {
       const faltantes = [];
-      if (!categoriasFederales || !Array.isArray(categoriasFederales) || categoriasFederales.length === 0) faltantes.push('categoriasFederales');
-      if (!tipoServicio) faltantes.push('tipoServicio');
-      if (!estadoEmision) faltantes.push('estadoEmision');
+      if (!name) faltantes.push('name');
+      if (!curp) faltantes.push('curp');
+      if (!idLicense) faltantes.push('idLicense');
       if (!numeroAptitudPsicofisica) faltantes.push('numeroAptitudPsicofisica');
-      // Clase vehicular puede depender de categoría; la dejamos opcional
+      if (!fechaExamen && !expeditionDate) faltantes.push('fechaExamen');
+      if (!vigenciaMedica) faltantes.push('vigenciaMedica');
       if (faltantes.length) {
-        return res.status(400).json({ success:false, message: 'Faltan campos requeridos federales', fields: faltantes });
+        return res.status(400).json({ success:false, message: 'Faltan campos requeridos de constancia', fields: faltantes });
       }
     }
 
     const doc = new Documents({
+      // generales
       name: cleanStr(name),
       photo: cleanStr(photo),
       signature: cleanStr(signature),
+  fingerprint: cleanStr(fingerprint),
       curp: cleanStr(curp),
       scope,
       adress: cleanStr(adress),
       idLicense: cleanStr(idLicense),
+      // fechas generales opcionales
       expeditionDate: cleanStr(expeditionDate),
-  expeditionTime: cleanStr(expeditionTime),
+      expeditionTime: cleanStr(expeditionTime),
       expirationDate: cleanStr(expirationDate),
       antiquityDate: cleanStr(antiquityDate),
-      bloodType: cleanStr(bloodType),
-      donor,
-      restrictions: cleanStr(restrictions),
+
+      // constancia
+      numeroAptitudPsicofisica: cleanStr(numeroAptitudPsicofisica),
+      vigenciaMedica: cleanStr(vigenciaMedica),
+      fechaExamen: cleanStr(fechaExamen || expeditionDate),
+      nacionalidad: cleanStr(nacionalidad),
+      genero: cleanStr(genero),
+      modoTransporte: cleanStr(modoTransporte),
+      numeroExamen: cleanStr(numeroExamen),
+      lentes: Boolean(lentes),
+      aereos: Boolean(aereos),
+      contacto: Boolean(contacto),
+      observaciones: cleanStr(observaciones),
+      medicoResponsable: cleanStr(medicoResponsable),
+      cedulaProfesional: cleanStr(cedulaProfesional),
+      centroMedico: cleanStr(centroMedico),
+
+  // recibo
+  receiptNumber: cleanStr(receiptNumber),
+  fechaPago: cleanStr(fechaPago),
+
+      // federales heredados (opcionales)
       categoriasFederales: Array.isArray(categoriasFederales) && categoriasFederales.length ? categoriasFederales : undefined,
-  rfc: cleanStr(rfc),
-  numeroControl: cleanStr(numeroControl),
-  folioMedico: cleanStr(folioMedico),
-  vigenciaMedica: cleanStr(vigenciaMedica),
+      rfc: cleanStr(rfc),
+      numeroControl: cleanStr(numeroControl),
+      folioMedico: cleanStr(folioMedico),
       tipoServicio: cleanStr(tipoServicio),
       numeroEmpleado: cleanStr(numeroEmpleado),
       enteEmisor: cleanStr(enteEmisor),
       estadoEmision: cleanStr(estadoEmision),
-      observaciones: cleanStr(observaciones),
       claseVehicular: cleanStr(claseVehicular),
-      numeroAptitudPsicofisica: cleanStr(numeroAptitudPsicofisica),
+
       createdBy: String(user._id)
     });
 
